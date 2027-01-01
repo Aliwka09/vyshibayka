@@ -1,5 +1,5 @@
 // Шайбы: цвета, рисунки, отделка, цены. Рисунок целиком (ободок и середина) ложится одной картинкой, поэтому шайба это один предмет и один материал.
-import { T, tex, grain, reseed, R } from './kit.js';
+import { T, tex, grain, reseed, R, solid } from './kit.js';
 const PI = Math.PI, TAU = PI * 2, P = (x, pts, close = true) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); close && x.closePath(); }, ring = (x, r, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); }, disc = (x, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); }, turn = (x, n, f) => { for (let i = 0; i < n; i++) { x.save(); x.rotate(i * TAU / n); f(i); x.restore(); } };
 // ---------- значки: одним цветом по кругу радиусом 60
 export const ICONS = {
@@ -80,7 +80,7 @@ const FIN = { gloss: { roughness: .32, clearcoat: .8, clearcoatRoughness: .16 },
 const mats = {};
 export function puckMat(k, alt = false) {
   const id = k + (alt ? 1 : 0); if (mats[id]) return mats[id]; const S = PUCKS[k], q = look(k, alt), two = S.m === 'glow' || S.m === 'inlay', E = document.createElement('canvas'); E.width = E.height = two ? 256 : 2; const e = E.getContext('2d'); e.fillStyle = '#000'; e.fillRect(0, 0, 256, 256); if (two) e.translate(128, 128);
-  const map = tex(256, 256, x => { x.translate(128, 128); ART[k](x, q, e); }), o = { map, ...FIN[S.m] }; if (two) { const t = new T.CanvasTexture(E); t.anisotropy = 8; if (S.m === 'glow') { t.colorSpace = T.SRGBColorSpace; o.emissiveMap = t; o.emissive = new T.Color('#fff'); o.emissiveIntensity = .85; } else { o.metalnessMap = t; o.metalness = .55; } } return mats[id] = new T.MeshPhysicalMaterial(o);
+  const map = tex(256, 256, x => { x.translate(128, 128); ART[k](x, q, e); }), o = { map, ...FIN[S.m] }; if (two) { const t = new T.CanvasTexture(E); t.anisotropy = 8; if (S.m === 'glow') { t.colorSpace = T.SRGBColorSpace; o.emissiveMap = t; o.emissive = new T.Color('#fff'); o.emissiveIntensity = .85; } else { o.metalnessMap = t; o.metalness = .55; } } return mats[id] = solid(o);
 }
 // Плоская картинка шайбы для карточек, если снимка нет
 export const puckArt = (k, alt = false, s = 96) => { const c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d'); x.beginPath(); x.arc(s / 2, s / 2, s / 2 - 1, 0, 7); x.clip(); x.drawImage(puckMat(k, alt).map.image, 0, 0, s, s); return c.toDataURL(); };

@@ -1,7 +1,7 @@
 // Сохранение на телефоне: монеты, покупки, задания, ежедневный подарок
 import { HEROES } from './hero.js'; import { PUCKS } from './catalog.js'; import { THEMES } from './themes.js';
 export const LIST = { k: PUCKS, d: HEROES, b: THEMES }; const FREE = { d: 'master', k: 'star', b: 'wood' };
-const K = 'vysh1', D = { name: '', coins: 60, d: 'master', k: 'star', own: {}, snd: 1, mus: 1, dots: 1, vib: 1, q: -1, aq: -1, lvl: 0, b: 'wood', w: 2, seen: 0, win: 0, play: 0, gd: '', gn: 0, tk: null, ti: 0, nm: 0, wish: '', v: 2 };
+const K = 'vysh1', D = { name: '', coins: 60, d: 'master', k: 'star', own: {}, snd: 1, mus: 1, dots: 1, vib: 1, q: -1, aq: -1, gl: 0, glb: 0, lvl: 0, b: 'wood', w: 2, seen: 0, win: 0, play: 0, gd: '', gn: 0, tk: null, ti: 0, nm: 0, wish: '', v: 2 };
 let s, old = null; try { old = JSON.parse(localStorage.getItem(K) || 'null'); } catch { } s = { ...D, ...(old || {}) }; if (!s.own || typeof s.own !== 'object') s.own = {};
 // Раньше все пять досок были бесплатными: у кого игра уже стоит, они остаются
 if (old && !old.v) { for (const b of ['walnut', 'field', 'night']) s.own['b' + b] = 1; s.v = 2; } s.coins = Math.max(0, Math.floor(+s.coins || 0));
