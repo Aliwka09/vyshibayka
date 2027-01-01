@@ -1,0 +1,18 @@
+// Аккаунт на телефоне: вход, выход и тихое сохранение. Без связи играть можно, изменения уйдут, когда она появится
+import { snap, apply, fresh, merge, onSave, save } from './store.js';
+const K = 'vysh1acc', G = 'vysh1guest', read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, write = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch { } };
+let a = read(K), busy = null, timer = 0, ping = () => { }, lost = false; if (a && (!a.key || !a.base)) a = null;
+export const acc = { get login() { return a?.login || ''; }, get state() { return !a ? '' : lost ? 'нет связи, сохраню позже' : a.dirty ? 'сохраняю' : 'всё сохранено'; } }; export const onAcc = f => { ping = f; };
+const call = async (op, b) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15e3); try { const r = await fetch('/api/acc/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal: c.signal }), j = await r.json(); return { ...j, s: r.status }; } catch { return { s: 0, error: 'net' }; } finally { clearTimeout(t); } };
+const later = ms => { clearTimeout(timer); timer = setTimeout(sync, ms); }, keep = () => write(K, a);
+onSave(() => { if (!a) return; if (!a.dirty) { a.dirty = 1; keep(); } later(1200); });
+// Сессии больше нет (вышли отовсюду, сменили пароль): прогресс остаётся на телефоне, но в чужие руки не уходит
+const dead = () => { a = null; keep(); ping('dead'); };
+export function sync() { return busy ||= (async () => { try { for (let i = 0; i < 5 && a; i++) { const me = a; if (!a.dirty) { const r = await call('me', { key: a.key, rev: a.rev }); if (a !== me) return; if (r.s === 401) return dead(); lost = r.s !== 200; if (r.prof) { const my = snap(), was = a.base; apply(a.dirty ? merge(my, was, r.prof) : r.prof); a.base = r.prof; a.rev = r.rev; keep(); ping('new'); } if (a.dirty) continue; return; }
+  const p = snap(); const r = await call('put', { key: a.key, rev: a.rev, prof: p }); if (a !== me) return; if (r.s === 401) return dead(); if (r.s === 200) { lost = false; a.rev = r.rev; a.base = p; if (JSON.stringify(snap()) === JSON.stringify(p)) a.dirty = 0; keep(); ping('ok'); if (!a.dirty) return; } else if (r.s === 409) { const m = merge(snap(), a.base, r.prof); a.base = r.prof; a.rev = r.rev; apply(m); keep(); ping('new'); } else { lost = true; ping('ok'); return later(20e3); } } } finally { busy = null; } })(); }
+const key = () => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); let try1 = null;
+// Новый аккаунт забирает всё, что накоплено на этом телефоне. Вход в готовый: играем его монетами, гостевое откладываем и вернём после выхода
+export async function enter(op, login, pass) { if (!try1 || try1.l !== login || try1.op !== op) try1 = { l: login, op, k: key() }; const p = snap(), r = await call(op, { login, pass, key: try1.k, prof: op === 'create' ? p : undefined }); if (r.s !== 200) return r; a = { key: try1.k, login: r.login, rev: r.rev, base: r.prof || p, dirty: 0 }; try1 = null; lost = false; if (op === 'login') { write(G, p); apply(r.prof); } else write(G, null); keep(); save(1); return r; }
+export async function leaveAcc() { if (!a) return; if (a.dirty) { await sync(); if (a?.dirty) return 'net'; } const k = a?.key; a = null; keep(); clearTimeout(timer); apply(read(G) || fresh()); write(G, null); if (k) call('out', { key: k }); }
+export const newPass = (old, pass) => call('pass', { key: a?.key, old, pass });
+if (a) { setTimeout(sync, 300); } document.addEventListener('visibilitychange', () => { if (a) document.hidden ? a.dirty && sync() : sync(); }); addEventListener('online', () => { if (a) sync(); });

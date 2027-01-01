@@ -9,4 +9,4 @@
 - `npm test` и `npm run test:net` (нужен запущенный сервер, порт в PORT): проверки
 - `node demo.mjs`: вся игра одним файлом demo.html, без игры по сети
 
-Где что: `shared/phys.js` физика, `shared/room.js` правила матча, `server/worker.js` сервер, `src/game.js` мир и синхронизация, `src/bot.js` бот, `src/scene.js` доска и эффекты, `src/hero.js` человечки, `src/catalog.js` шайбы, `src/main.js` экраны и управление.
+Где что: `shared/phys.js` физика, `shared/room.js` правила матча, `server/worker.js` сервер, `src/game.js` мир и синхронизация, `src/bot.js` бот, `server/accounts.js` и `src/account.js` логин и сохранение, `src/scene.js` доска и эффекты, `src/hero.js` человечки, `src/catalog.js` шайбы, `src/main.js` экраны и управление.

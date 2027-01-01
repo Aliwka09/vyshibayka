@@ -1,15 +1,21 @@
 // Сервер Cloudflare: раздаёт игру и держит комнаты. Пока никто не играет, комната спит и не тратит лимит.
-import { DurableObject } from 'cloudflare:workers'; import { Room, PROTO } from '../shared/room.js';
+import { DurableObject } from 'cloudflare:workers'; import { Room, PROTO } from '../shared/room.js'; import { Accounts } from './accounts.js';
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 const FRESH = 20 * 60e3, EMPTY = 5 * 60e3, MAX = 1200, RATE = 70; // пустая комната живёт 5 минут; не больше 70 сообщений в секунду с телефона
 export default { async fetch(req, env) {
   const u = new URL(req.url); if (!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
   try {
     if (u.pathname === '/api/new') { if (req.method !== 'POST') return json({ error: 'method' }, 405); for (let i = 0; i < 12; i++) { const code = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000); if (await env.ROOMS.get(env.ROOMS.idFromName(code)).reserve()) return json({ code }); } return json({ error: 'busy' }, 503); }
+    const a = u.pathname.match(/^\/api\/acc\/(create|login|me|put|pass|out)$/); if (a) {
+      if (req.method !== 'POST') return json({ error: 'method' }, 405); const o = req.headers.get('origin'); if (o && new URL(o).host !== u.host) return json({ error: 'origin' }, 403); if (+req.headers.get('content-length') > 12000) return json({ error: 'big' }, 413); const t = await req.text(); if (t.length > 12000) return json({ error: 'big' }, 413);
+      let b; try { b = JSON.parse(t); } catch { } if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'bad' }, 400); const { s, ...r } = await env.ACC.get(env.ACC.idFromName('main')).call(a[1], b, req.headers.get('cf-connecting-ip') || ''); return json(r, s);
+    }
     const m = u.pathname.match(/^\/api\/room\/(\d{5})$/); if (m) return await env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
   } catch (e) { console.error('api', e?.message); return json({ error: 'server' }, 503); }
   return json({ error: 'not found' }, 404);
 } };
+// Все аккаунты в одной базе
+export class AccBox extends DurableObject { constructor(ctx, env) { super(ctx, env); this.acc = new Accounts(ctx.storage.sql); } call(op, b, ip) { return this.acc[op](b, ip); } }
 export class RoomBox extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.room = null; this.iv = 0; this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));

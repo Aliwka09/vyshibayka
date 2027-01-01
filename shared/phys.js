@@ -30,6 +30,11 @@ function walls(p, ev) {
   if (p.x > HW - R) { p.x = HW - R; bounce(p, -1, 0, EW, ev, 'wall'); } else if (p.x < R - HW) { p.x = R - HW; bounce(p, 1, 0, EW, ev, 'wall'); }
   if (p.z > DEEP) { p.z = DEEP; bounce(p, 0, -1, .4, ev, 'wall'); } else if (p.z < -DEEP) { p.z = -DEEP; bounce(p, 0, 1, .4, ev, 'wall'); } midwall(p, ev);
 }
+// То же без скоростей: точка q.qx, q.qz не заходит в борта и перегородку (для рисунка на экране)
+export function fence(q) {
+  q.qx = Math.max(R - HW, Math.min(HW - R, q.qx)); q.qz = Math.max(-DEEP, Math.min(DEEP, q.qz)); if (Math.abs(q.qz) >= WT + R) return; const x = Math.max(GATE / 2, Math.abs(q.qx)) * (q.qx < 0 ? -1 : 1), z = Math.max(-WT, Math.min(WT, q.qz)), dx = q.qx - x, dz = q.qz - z, d = Math.sqrt(dx * dx + dz * dz); if (d >= R) return;
+  if (d < 1e-6) q.qz = (q.side ? -1 : 1) * (WT + R); else { q.qx = x + dx / d * R; q.qz = z + dz / d * R; }
+}
 // Сдвинутое рукой: сама шайба в пальцах и свои, которых она толкает. Чужую так не сдвинуть, она стоит как гвоздь, отлетает только от шайбы, пущенной резинкой.
 const SLOW = 5, LINE = WT + R + .06; // быстрее рукой не толкнуть, и за середину тоже: в проход можно только выстрелить
 function pair(a, b, ev, k) {

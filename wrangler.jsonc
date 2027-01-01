@@ -3,6 +3,6 @@
   "main": "server/worker.js",
   "compatibility_date": "2026-09-01",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomBox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomBox"] }]
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomBox" }, { "name": "ACC", "class_name": "AccBox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomBox"] }, { "tag": "v2", "new_sqlite_classes": ["AccBox"] }]
 }
