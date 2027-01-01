@@ -1,0 +1,14 @@
+// Два телефона и сервер с задержкой. Меряем: рывки на экране, расхождение счёта, видимую точность
+import { Room } from '../shared/room.js'; import { Game } from '../src/game.js'; import { Bot } from '../src/bot.js'; import { speed } from '../shared/phys.js'; import assert from 'node:assert/strict';
+function run(lag, jit, spike, mins = 4) {
+  let t = 0; const q = []; const ch = {}; const wire = (key, f) => { const d = lag * (.9 + Math.random() * .2) + Math.random() * jit + (Math.random() < spike ? 180 : 0), at = Math.max(ch[key] || 0, t + d); ch[key] = at; q.push([at, f]); }; // порядок как у WebSocket
+  const C = [0, 1].map(s => ({ s, off: 1000 + s * 777, r: 0 })); const room = new Room((s, m) => { const c = C[s], j = JSON.stringify(m); wire('d' + s, () => c.recv(JSON.parse(j))); }, () => t);
+  for (const c of C) { c.g = new Game({ me: c.s, auth: [c.s === 0, c.s === 1], send: (s, m) => { const j = JSON.stringify(m); wire('u' + c.s, () => room.msg(c.s, JSON.parse(j))); } }); c.b = new Bot(c.g, c.s, 2);
+    c.recv = m => { if (m.t === 'st') { if (m.r !== c.r) { c.r = m.r; c.g.reset(m.r); } c.g.play = m.ph === 'play'; } else if (m.t === 's' || m.t === 'h') c.g.hear(m, t + c.off); else if (m.t === 'k' && m.r === c.r) c.g.ack(m.sd); }; }
+  room.join({ name: 'A' }, 'a'); room.join({ name: 'B' }, 'b'); room.set.w = 3; room.msg(0, { t: 'start' }); const why = {}; let jump = [], last = [[], []], sm = [], rounds = 0, pr = 0, bad = 0, bytes = 0;
+  while (t < mins * 60e3) { t += 1000 / 60; q.sort((a, b) => a[0] - b[0]); while (q.length && q[0][0] <= t) q.shift()[1](); room.tick(); if (room.r !== pr) { pr = room.r; rounds++; last = [[], []]; } if (room.phase === 'fin') { room.msg(0, { t: 'again' }); room.msg(1, { t: 'again' }); }
+    for (const c of C) { c.b.update(1 / 60); c.g.frame(1 / 60, t + c.off); if (!c.g.play) { last[c.s] = []; continue; } for (const p of c.g.ps) { const X = p.x + p.ox, Z = p.z + p.oz, l = last[c.s][p.i]; if (l && p.side !== c.s) { const v = Math.hypot(X - l[0], Z - l[1]); const e = Math.max(0, v - (p.held >= 0 ? 71 : 46) / 60); jump.push(e); if (e > .25) why[p.held >= 0 ? 'рука' : p.free ? 'свободная' : p.shot ? 'выстрел' : 'прочее'] = (why[p.held >= 0 ? 'рука' : p.free ? 'свободная' : p.shot ? 'выстрел' : 'прочее'] || 0) + 1; } last[c.s][p.i] = [X, Z]; } }
+    if (room.phase === 'play') for (const c of C) for (const p of c.g.ps) if (+room.sides[p.i] !== p.side) sm.push(1); }
+  jump.sort((a, b) => a - b); console.log(JSON.stringify(why)); const big = jump.filter(v => v > .25).length; console.log(`задержка ${lag}+${jit} мс: раундов ${rounds}, скачков больше четверти единицы ${big} (${(big / mins).toFixed(1)} в минуту), худший ${jump.at(-1).toFixed(2)}, буфер ${C.map(c => c.g.buf | 0)} мс, несовпадений сторон ${(sm.length / (t / 1000 * 60) * 100).toFixed(1)}%`);
+  return big; }
+run(10, 5, 0); run(40, 15, 0); run(70, 40, .01); run(120, 60, .03);

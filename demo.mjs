@@ -1,0 +1,5 @@
+// Собирает игру в один файл demo.html: бот и двое за одним экраном, без сервера
+import fs from 'node:fs'; import { execSync } from 'node:child_process'; execSync('node build.mjs', { stdio: 'inherit' });
+const b64 = (f, m) => `data:${m};base64,` + fs.readFileSync('dist' + f).toString('base64'), css = fs.readFileSync('dist/style.css', 'utf8').replace(/url\(["']?(\/fonts\/[^)"']+)["']?\)/g, (_, f) => `url(${b64(f, 'font/woff2')})`), js = fs.readFileSync('dist/app.js', 'utf8').replaceAll('</script', '<\\/script');
+let h = fs.readFileSync('dist/index.html', 'utf8').replace(/<link rel="(manifest|preload|apple-touch-icon|icon)"[^>]*>/g, '').replace(/<meta property="og:image"[^>]*>/, '').replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`).replace(/<script type="module"[^>]*><\/script>/, () => `<script>window.DEMO=1;window.SND=${JSON.stringify({ menu: b64('/snd/menu.m4a', 'audio/mp4'), game: b64('/snd/game.m4a', 'audio/mp4') })}</script><script type="module">${js}</script>`);
+fs.writeFileSync('demo.html', h); console.log('demo.html', h.length / 1e6 | 0, 'МБ');
