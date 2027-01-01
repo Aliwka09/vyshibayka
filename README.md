@@ -2,6 +2,8 @@
 
 Настольная игра с шайбами и резинками на двоих: по сети, с ботом или вдвоём за одним экраном.
 
+Играть: https://vyshibayka.abumukenoff.workers.dev
+
 - `npm install`, потом `npm run dev`: игра откроется на http://localhost:8787
 - `npm run deploy`: выложить на свой Cloudflare
 - `npm test` и `npm run test:net` (нужен запущенный сервер, порт в PORT): проверки
