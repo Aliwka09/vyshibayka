@@ -1,6 +1,6 @@
 // Правила матча. Один и тот же код на сервере и в игре с ботом. Сервер шайбы не двигает: он знает, на чьей они стороне, считает раунды и пересылает остальное.
 import { own } from './phys.js';
-export const PROTO = 2, N = 10, COUNT = 3000, REST = 2600, LIMIT = 150000, EXTRA = 30000, AWAY = 30000, GRACE = 650, BOARDS = ['wood', 'ice', 'walnut', 'field', 'sea', 'night', 'sand', 'hoop', 'marble', 'carbon', 'rug', 'space'], WINS = [1, 2, 3];
+export const PROTO = 2, N = 10, COUNT = 3000, REST = 2600, LIMIT = 150000, EXTRA = 30000, AWAY = 30000, GRACE = 650, BOARDS = ['wood', 'ice', 'walnut', 'field', 'night', 'hoop', 'track', 'garage', 'neon', 'carbon', 'lava', 'rug', 'stealth', 'space'], WINS = [1, 2, 3];
 const txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 export const clean = p => ({ name: txt(p?.name, 12) || 'Игрок', d: txt(p?.d, 12), k: txt(p?.k, 12) });
 export class Room {

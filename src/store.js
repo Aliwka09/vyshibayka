@@ -5,6 +5,8 @@ const K = 'vysh1', D = { name: '', coins: 60, d: 'master', k: 'star', own: {}, s
 let s, old = null; try { old = JSON.parse(localStorage.getItem(K) || 'null'); } catch { } s = { ...D, ...(old || {}) }; if (!s.own || typeof s.own !== 'object') s.own = {};
 // Раньше все пять досок были бесплатными: у кого игра уже стоит, они остаются
 if (old && !old.v) { for (const b of ['walnut', 'field', 'night']) s.own['b' + b] = 1; s.v = 2; } s.coins = Math.max(0, Math.floor(+s.coins || 0));
+// Эти доски убраны из игры: кто успел купить, получает монеты назад
+for (const [b, p] of [['sea', 220], ['sand', 300], ['marble', 480]]) if (s.own['b' + b]) { delete s.own['b' + b]; s.coins += p; }
 export const S = s; export const save = () => { try { localStorage.setItem(K, JSON.stringify(s)); } catch { } };
 export const has = (t, id) => !!LIST[t][id] && (!LIST[t][id].p || !!s.own[t + id]); for (const t in LIST) if (!LIST[t][s[t]]) s[t] = LIST[t][FREE[t]] ? FREE[t] : Object.keys(LIST[t])[0];
 export const tok = () => { if (!s.tok) { s.tok = [...crypto.getRandomValues(new Uint8Array(15))].map(b => b.toString(16).padStart(2, '0')).join(''); save(); } return s.tok; };
