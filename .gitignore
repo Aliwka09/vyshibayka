@@ -2,3 +2,4 @@ node_modules
 dist
 .wrangler
 demo.html
+__pycache__
