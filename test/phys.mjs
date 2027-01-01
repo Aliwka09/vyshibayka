@@ -18,3 +18,6 @@ let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647; const run 
 { // держим шайбу и расталкиваем ею остальных в угол
   const ps = P.layout(), p = ps[0]; p.held = 0; for (let i = 0; i < 2400; i++) { [p.tx, p.tz] = P.clampHold(0, 4.5 * Math.sin(i / 90), 5 + 4.5 * Math.cos(i / 130)); P.step(ps); for (const q of ps) assert(Math.abs(q.x) < 4.01 && Math.abs(q.z) < 8.71); } console.log('толкание да');
 }
+{ // рукой чужую шайбу не сдвинуть, своей вылетевшей можно
+  const a = P.puck(0, 0, 3), b = P.puck(7, 0, 5); a.held = 0; const ps = [a, b]; for (let i = 0; i < 600; i++) { [a.tx, a.tz] = P.clampHold(0, Math.sin(i / 50) * .5, 3 + i / 110); P.step(ps); } assert(Math.abs(b.x) < 1e-9 && b.z === 5); a.held = -1; a.x = 0; a.z = 7; a.vz = -25; a.vx = 0; for (let i = 0; i < 240; i++) P.step(ps); assert(b.z < 3.5); console.log('чужая не двигается рукой, от удара отлетает');
+}

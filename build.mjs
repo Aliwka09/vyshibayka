@@ -1,6 +1,6 @@
-import { build } from 'esbuild'; import fs from 'node:fs';
-fs.rmSync('dist', { recursive: true, force: true }); fs.cpSync('public', 'dist', { recursive: true }); fs.mkdirSync('dist/fonts', { recursive: true });
-for (const s of ['latin', 'cyrillic']) { for (const w of [700, 900]) fs.copyFileSync(`node_modules/@fontsource/rubik/files/rubik-${s}-${w}-normal.woff2`, `dist/fonts/rubik-${s}-${w}.woff2`); fs.copyFileSync(`node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-${s}-400-normal.woff2`, `dist/fonts/dela-${s}.woff2`); }
-await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.argv.includes('--dev'), format: 'esm', target: ['es2020', 'safari15'], define: { __SND__: JSON.stringify(['menu', 'game'].filter(k => fs.existsSync(`public/snd/${k}.m4a`))) }, outfile: 'dist/app.js', logLevel: 'warning' });
-await build({ entryPoints: ['src/style.css'], bundle: true, minify: true, target: ['safari15', 'chrome90'], external: ['*.woff2'], outfile: 'dist/style.css', logLevel: 'warning' });
-const v = Date.now().toString(36); fs.writeFileSync('dist/index.html', fs.readFileSync('dist/index.html', 'utf8').replaceAll('%V%', v)); console.log('build', (fs.statSync('dist/app.js').size / 1024 | 0) + ' KB');
+import { build } from 'esbuild'; import fs from 'node:fs'; const OUT = process.env.OUT || 'dist';
+fs.rmSync(OUT, { recursive: true, force: true }); fs.cpSync('public', OUT, { recursive: true }); fs.mkdirSync(OUT + '/fonts', { recursive: true });
+for (const s of ['latin', 'cyrillic']) { for (const w of [700, 900]) fs.copyFileSync(`node_modules/@fontsource/rubik/files/rubik-${s}-${w}-normal.woff2`, `${OUT}/fonts/rubik-${s}-${w}.woff2`); fs.copyFileSync(`node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-${s}-400-normal.woff2`, `${OUT}/fonts/dela-${s}.woff2`); }
+await build({ entryPoints: ['src/main.js'], bundle: true, minify: !process.argv.includes('--dev'), format: 'esm', target: ['es2020', 'safari15'], define: { __SND__: JSON.stringify(['menu', 'game'].filter(k => fs.existsSync(`public/snd/${k}.m4a`))) }, outfile: OUT + '/app.js', logLevel: 'warning' });
+await build({ entryPoints: ['src/style.css'], bundle: true, minify: true, target: ['safari15', 'chrome90'], external: ['*.woff2'], outfile: OUT + '/style.css', logLevel: 'warning' });
+const v = Date.now().toString(36); fs.writeFileSync(OUT + '/index.html', fs.readFileSync(OUT + '/index.html', 'utf8').replaceAll('%V%', v)); console.log('build', (fs.statSync(OUT + '/app.js').size / 1024 | 0) + ' KB');
